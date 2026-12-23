@@ -1,0 +1,6 @@
+# Test dependencies. The version of pytest-homeassistant decides the Home Assistant release tested against.
+pytest-homeassistant[bluetooth]
+# Home Assistant's camera and stream components import these at load.
+PyTurboJPEG
+av
+numpy

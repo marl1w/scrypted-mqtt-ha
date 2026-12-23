@@ -6,13 +6,15 @@ from __future__ import annotations
 import json
 from unittest.mock import patch
 
+import pytest
+
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import area_registry as ar, device_registry as dr, entity_registry as er
+from homeassistant.helpers import area_registry as ar, entity_registry as er, label_registry as lr
 
 from custom_components.scrypted_mqtt.const import DOMAIN
 
-from .test_init import ROOT, bridge_config, fire, setup  # noqa: F401
+from .test_init import ROOT, bridge_config, camera_device, fire, setup  # noqa: F401
 
 PRESENCE_ID = "binary_sensor.front_door_person_occupancy"
 RAW_ID = "binary_sensor.front_door_camera_person"
@@ -39,6 +41,13 @@ CAM = json.dumps(
         ],
     }
 )
+
+
+@pytest.fixture(autouse=True)
+def labels(hass: HomeAssistant) -> None:
+    """The labels the tests assign; Home Assistant refuses unknown ones."""
+    for name in ("security", "raw"):
+        lr.async_get(hass).async_create(name)
 
 
 def uid(source: str, key: str) -> str:
@@ -88,7 +97,7 @@ async def test_live_add_on_entities_move_to_the_bridge_with_their_customisations
     assert registry.async_get_entity_id("binary_sensor", DOMAIN, uid("cam", "people")) is None
     assert registry.async_get("image.front_door_last_detection") is not None
     assert registry.async_get("binary_sensor.front_door_camera_face") is not None
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{ROOT}:42")})
+    device = camera_device(hass)
     ids = sorted(e.entity_id for e in er.async_entries_for_device(registry, device.id))
     assert ids == [
         "binary_sensor.front_door_camera_face",

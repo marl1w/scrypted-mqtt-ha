@@ -7,7 +7,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
-from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_mqtt_message, mock_restore_cache_with_extra_data
+from pytest_homeassistant.common import MockConfigEntry, async_fire_mqtt_message, mock_restore_cache_with_extra_data
 
 from homeassistant.const import STATE_OFF, STATE_ON, STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant, State
@@ -74,9 +74,14 @@ async def publish_camera(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
 
 
+def camera_device(hass: HomeAssistant) -> dr.DeviceEntry | None:
+    entry = hass.config_entries.async_entries(DOMAIN)[0]
+    return dr.async_get(hass).async_get_device_by_identifier((DOMAIN, f"{ROOT}:42"), entry.entry_id)
+
+
 async def test_one_device_with_camera_and_entities(hass: HomeAssistant, setup) -> None:
     await publish_camera(hass)
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{ROOT}:42")})
+    device = camera_device(hass)
     assert device is not None
     assert (device.name, device.model, device.manufacturer) == ("Front door", "Cam 1", "Example")
     entities = er.async_entries_for_device(er.async_get(hass), device.id)
@@ -100,7 +105,7 @@ async def test_add_on_entities_join_the_device_with_their_object_id(hass: HomeAs
     state = hass.states.get("binary_sensor.front_door_person_occupancy")
     assert state.state == STATE_ON
     entry = er.async_get(hass).async_get("binary_sensor.front_door_person_occupancy")
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{ROOT}:42")})
+    device = camera_device(hass)
     assert entry.device_id == device.id
 
 
@@ -127,7 +132,7 @@ async def test_entities_dropped_from_a_config_and_withdrawn_devices_are_removed(
     assert registry.async_get("binary_sensor.front_door_motion") is not None
     fire(hass, "devices/42/bridge/config", "")
     await hass.async_block_till_done()
-    assert dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{ROOT}:42")}) is None
+    assert camera_device(hass) is None
     assert registry.async_get("binary_sensor.front_door_motion") is None
 
 
@@ -138,7 +143,7 @@ async def test_renamed_entities_keep_their_id_across_config_changes(hass: HomeAs
     fire(hass, "devices/42/bridge/config", bridge_config(name="Front gate"))
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.front_door_verified_motion").state == STATE_ON
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, f"{ROOT}:42")})
+    device = camera_device(hass)
     assert device.name == "Front gate"
 
 

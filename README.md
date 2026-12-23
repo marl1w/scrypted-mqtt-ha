@@ -56,7 +56,7 @@ Stream URLs carry Scrypted's rebroadcast token and are retained on the broker, s
 
 ```
 cd scrypted-plugin && npm install && npm test   # plugin
-python -m pytest                                # integration (needs pytest-homeassistant-custom-component)
+pip install -r requirements-test.txt && python -m pytest   # integration
 ```
 
 ## License
